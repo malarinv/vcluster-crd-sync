@@ -1,0 +1,10 @@
+plugins:
+  crd-sync:
+    image: ghcr.io/malarinv/vcluster-crd-sync:latest
+    imagePullPolicy: IfNotPresent
+    rbac:
+      clusterRole:
+        extraRules:
+          - apiGroups: ["traefik.io"]
+            resources: ["middlewares", "middlewares/status"]
+            verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
