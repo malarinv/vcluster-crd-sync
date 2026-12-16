@@ -13,7 +13,6 @@ import (
 	"github.com/loft-sh/vcluster/pkg/syncer/synccontext"
 	synctypes "github.com/loft-sh/vcluster/pkg/syncer/types"
 	"github.com/loft-sh/vcluster/pkg/util/translate"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
@@ -115,14 +114,16 @@ func (s *traefikMiddlewareSyncer) translateToHost(vObj *unstructured.Unstructure
 		Namespace: vObj.GetNamespace(),
 	}, vObj)
 
-	pObj := vObj.DeepCopy()
-	pObj.SetName(hostNN.Name)
-	pObj.SetNamespace(hostNN.Namespace)
-	pObj.SetUID("")
-	pObj.SetResourceVersion("")
-	pObj.SetGeneration(0)
-	pObj.SetCreationTimestamp(metav1.Time{})
-	pObj = translate.HostMetadata(pObj, hostNN)
+	// HostMetadata copies the VIRTUAL object and records its identity in the
+	// vcluster annotations. Passing an already-renamed copy would store the
+	// host name/namespace as the virtual ones, so HostToVirtual could never
+	// find the source again and the syncer would delete the host copy as soon
+	// as it reconciled it.
+	pObj := translate.HostMetadata(vObj, hostNN)
+
+	// The host controller owns status; a stale virtual status must not be
+	// written into the host object.
+	unstructured.RemoveNestedField(pObj.Object, "status")
 	return pObj
 }
 
