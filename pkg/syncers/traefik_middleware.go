@@ -79,9 +79,13 @@ func (s *traefikMiddlewareSyncer) Migrate(_ *synccontext.RegisterContext, _ sync
 }
 
 func (s *traefikMiddlewareSyncer) VirtualToHost(_ *synccontext.SyncContext, req types.NamespacedName, _ client.Object) types.NamespacedName {
-	pName := translate.SingleNamespaceHostName(req.Name, req.Namespace, translate.VClusterName)
+	// Every vcluster namespace maps into one host namespace, and Traefik
+	// resolves a middleware annotation as <namespace>-<name>@kubernetescrd.
+	// Prefixing the virtual namespace keeps that reference stable from inside
+	// the vcluster ("apps-my-mw@kubernetescrd") without leaking the vcluster
+	// name into the app's manifests.
 	return types.NamespacedName{
-		Name:      pName,
+		Name:      req.Namespace + "-" + req.Name,
 		Namespace: s.targetNS,
 	}
 }

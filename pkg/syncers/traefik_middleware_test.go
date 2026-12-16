@@ -30,6 +30,9 @@ func TestTranslateToHostKeepsVirtualIdentity(t *testing.T) {
 	if pObj.GetNamespace() != "host-ns" {
 		t.Fatalf("host namespace = %q, want host-ns", pObj.GetNamespace())
 	}
+	if pObj.GetName() != "apps-ztest-mw" {
+		t.Fatalf("host name = %q, want apps-ztest-mw", pObj.GetName())
+	}
 	annotations := pObj.GetAnnotations()
 	if got := annotations[translate.NameAnnotation]; got != "ztest-mw" {
 		t.Fatalf("%s = %q, want ztest-mw", translate.NameAnnotation, got)
